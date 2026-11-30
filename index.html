@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zone 2 tracker, November 2026</title>
-<meta name="description" content="Daily zone 2 minutes and lifting sessions for November, with progress against the monthly goal.">
+<title>Zone 2 tracker, December 2026</title>
+<meta name="description" content="Daily zone 2 minutes and lifting sessions for December, with progress against the monthly goal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&display=swap" rel="stylesheet">
@@ -88,7 +88,6 @@
   .stat dd.good { color: var(--glass); }
   .summary { margin: 32px 0 0; max-width: 30em; }
   .summary + .summary { margin-top: 10px; }
-  .summary span { color: var(--muted); }
 
   /* Quote */
   .quote blockquote {
@@ -102,7 +101,7 @@
   /* Log form */
   .logform { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px 40px; align-items: end; }
   .field label, .field .lbl { display: block; color: var(--muted); font-size: 14px; margin-bottom: 4px; }
-  input[type=date], input[type=number] {
+  input[type=date], input[type=number], select {
     width: 100%;
     background: transparent;
     color: var(--bone);
@@ -112,11 +111,14 @@
     padding: 8px 0;
     font: inherit;
   }
+  select option { background: var(--ink); color: var(--bone); }
   input[type=number] { -moz-appearance: textfield; appearance: textfield; font: 400 56px/1.1 var(--serif); font-variant-numeric: lining-nums; }
   input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-  input[type=date]:focus-visible, input[type=number]:focus-visible { outline: none; border-bottom-color: var(--brass); box-shadow: 0 1px 0 var(--brass); }
+  input[type=date]:focus-visible, input[type=number]:focus-visible, select:focus-visible { outline: none; border-bottom-color: var(--brass); box-shadow: 0 1px 0 var(--brass); }
   .toggle { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 10px 0; font-size: 17px; }
   .toggle input { width: 22px; height: 22px; accent-color: var(--glass); margin: 0; }
+  .typefield { margin-top: 8px; }
+  .typefield[hidden] { display: none; }
   .field .small { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
 
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -157,6 +159,7 @@
   .dow .short { display: none; }
   .dow.wk, .wk { text-align: center; }
   .cell {
+    position: relative;
     background: transparent; color: var(--bone);
     border: 1px solid var(--rule-soft); border-radius: 8px;
     padding: 6px 4px 6px; min-height: 100px;
@@ -165,6 +168,7 @@
   }
   .cell:hover { border-color: var(--rule); }
   .cell .n { align-self: flex-start; padding-left: 4px; font-size: 13px; color: var(--muted); }
+  .cell .t { position: absolute; top: 8px; right: 8px; font-size: 11px; color: var(--glass); }
   .cell svg { width: 100%; max-width: 44px; height: auto; display: block; }
   .cell .m { font: 400 15px var(--serif); font-variant-numeric: lining-nums tabular-nums; min-height: 1.2em; }
   .cell.future { opacity: .6; }
@@ -189,6 +193,7 @@
     .cal { grid-template-columns: repeat(7, minmax(0, 1fr)) 40px; column-gap: 4px; row-gap: 4px; }
     .cell { min-height: 78px; padding: 4px 2px; border-radius: 6px; }
     .cell .n { font-size: 11px; padding-left: 2px; }
+    .cell .t { top: 5px; right: 3px; font-size: 9px; }
     .cell .m { font-size: 12px; }
     .dow .long { display: none; }
     .dow .short { display: inline; }
@@ -215,15 +220,13 @@
 
       <figure class="dial">
         <svg id="dial" viewBox="0 0 400 400" role="img" aria-label="Progress dial"></svg>
-        <figcaption>
-          The outer ring fills with zone 2 minutes. The inner ring has one segment per lifting session, and the dimmer segments are the stretch beyond the minimum. The white tick marks where you should be by now.
-        </figcaption>
+        <figcaption id="dialCap"></figcaption>
       </figure>
 
       <div>
         <dl class="stats">
           <div class="stat"><dt>minutes to go</dt><dd id="sRemaining">0</dd></div>
-          <div class="stat"><dt>minutes a day to finish</dt><dd id="sNeeded">0</dd></div>
+          <div class="stat"><dt id="sNeededLabel">minutes a day to finish</dt><dd id="sNeeded">0</dd></div>
           <div class="stat"><dt id="sPaceLabel">against the plan</dt><dd id="sPace">0</dd></div>
           <div class="stat"><dt>days with zone 2 logged</dt><dd id="sDays">0</dd></div>
         </dl>
@@ -240,7 +243,7 @@
 
     <section class="block" aria-labelledby="h-log">
       <h2 id="h-log">Log a day</h2>
-      <p class="hint">Pick a date, enter the zone 2 minutes and tick the box if you lifted. Saving a date that already has an entry replaces it.</p>
+      <p class="hint">Pick any date, enter the day’s zone 2 minutes in total and tick the box if you lifted. Saving a date that already has an entry replaces it.</p>
       <p class="warn" id="warn" hidden>Your browser is blocking storage, so entries will be lost when you close this page. Export a backup before you leave.</p>
 
       <form class="logform" id="logform" autocomplete="off">
@@ -262,6 +265,15 @@
         <div class="field">
           <span class="lbl">Lifting</span>
           <label class="toggle"><input type="checkbox" id="lift"><span>I lifted</span></label>
+          <div class="typefield" id="typefield" hidden>
+            <label for="liftType">Session (optional)</label>
+            <select id="liftType">
+              <option value="">Not specified</option>
+              <option value="push">Push</option>
+              <option value="pull">Pull</option>
+              <option value="legs">Legs</option>
+            </select>
+          </div>
         </div>
         <div class="actions">
           <button type="submit" class="btn">Save day</button>
@@ -280,7 +292,7 @@
 
     <section class="block" aria-labelledby="h-cal">
       <h2 id="h-cal">The month</h2>
-      <p class="hint">Each circle grows with your zone 2 minutes, and a green ring means you lifted. Select a day to edit it. The last column is the weekly total, and weeks start on Monday.</p>
+      <p class="hint">Each circle grows with your zone 2 minutes, and a green ring means you lifted, with push, pull or legs shown if you picked one. Select a day to edit it. The last column is the weekly total, and weeks start on Monday.</p>
       <div class="cal" id="cal"></div>
     </section>
 
@@ -304,18 +316,18 @@
   /* ---------- Settings: change these for another month ---------- */
   const CONFIG = {
     year: 2026,
-    month: 10,            // 0 = January, 10 = November
-    goalMinutes: 1250,
-    liftMin: 16,
-    liftMax: 20,
-    storageKey: 'zone2-tracker-2026-11'
+    month: 11,            // 0 = January, 11 = December
+    goalMinutes: 1000,
+    liftMin: 15,
+    liftMax: 15,          // set higher than liftMin for a range, for example 12 and 15
+    storageKey: 'zone2-tracker-2026-12'
   };
 
   /* One line for each day of the month, shown by date. */
   const QUOTES = [
     { q: `Easy minutes add up. Every zone 2 minute you bank this month trains your mitochondria to burn fuel more efficiently.`, why: `Mitochondria` },
     { q: `Cardiorespiratory fitness is one of the strongest predictors of how long people live. You’re building the engine.`, why: `Longevity` },
-    { q: `You’re not training for November. You’re training for the person you’ll be at eighty.`, why: `Healthspan` },
+    { q: `You’re not training for December. You’re training for the person you’ll be at eighty.`, why: `Healthspan` },
     { q: `Easy enough to speak in full sentences, hard enough to count. That’s the whole recipe.`, why: `The talk test` },
     { q: `Consistency beats intensity. The sessions you actually do are the ones that work.`, why: `Consistency` },
     { q: `A strong aerobic base helps you recover faster between harder efforts.`, why: `Recovery` },
@@ -323,7 +335,7 @@
     { q: `Muscle isn’t only for looking strong. It helps regulate blood sugar and keeps you independent.`, why: `Muscle` },
     { q: `With steady zone 2 work, the same pace starts to feel easier. That’s your body adapting.`, why: `Adaptation` },
     { q: `Don’t renegotiate the plan every day. Decide once, then show up.`, why: `Discipline` },
-    { q: `About forty-two minutes a day is shorter than most episodes of a show. Pay yourself first.`, why: `Time` },
+    { q: `A little over thirty minutes a day is about one episode of a show. Pay yourself first.`, why: `Time` },
     { q: `Low-intensity training builds capacity without heavy fatigue, so you can repeat it tomorrow.`, why: `Sustainability` },
     { q: `The aim is healthspan: more good years, not just more years.`, why: `Healthspan` },
     { q: `Every session is a vote for the person you’re becoming.`, why: `Identity` },
@@ -342,7 +354,8 @@
     { q: `A heavy session feels better when your aerobic base can recover from it.`, why: `Strength and base` },
     { q: `Finish the way you started: one session at a time.`, why: `Process` },
     { q: `Almost there. Don’t coast through the last stretch.`, why: `The finish` },
-    { q: `Whether or not you hit every number, the habit is the real result. Carry it into December.`, why: `Habit` }
+    { q: `Whether or not you hit every number, the habit is the real result. Carry it into the new year.`, why: `Habit` },
+    { q: `Last day of the year. Finish well and start January with a base already built.`, why: `A fresh start` }
   ];
 
   /* ---------- Helpers ---------- */
@@ -356,6 +369,11 @@
   const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long' }).format(first);
   const $ = id => document.getElementById(id);
   const longDate = day => new Date(Y, M, day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const LIFT_TYPES = ['push', 'pull', 'legs'];
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const single = CONFIG.liftMin === CONFIG.liftMax;
+  const liftWords = single ? `${CONFIG.liftMax}` : `${CONFIG.liftMin} to ${CONFIG.liftMax}`;
+  const liftDash = single ? `${CONFIG.liftMax}` : `${CONFIG.liftMin}–${CONFIG.liftMax}`;
 
   /* ---------- Storage ---------- */
   let entries = {};
@@ -372,7 +390,8 @@
       const e = obj[k] || {};
       const min = Math.max(0, Math.min(1440, Math.round(Number(e.min) || 0)));
       const lift = !!e.lift;
-      if (min > 0 || lift) out[k] = { min, lift };
+      const type = lift && LIFT_TYPES.includes(e.type) ? e.type : '';
+      if (min > 0 || lift) out[k] = { min, lift, type };
     }
     return out;
   }
@@ -396,14 +415,15 @@
     const t = new Date();
     const t0 = new Date(t.getFullYear(), t.getMonth(), t.getDate());
     const last = new Date(Y, M, dim);
-    if (t0 < first) return { elapsed: 0, inMonth: false, before: true, todayDay: null };
-    if (t0 > last) return { elapsed: dim, inMonth: false, before: false, todayDay: null };
-    return { elapsed: t0.getDate(), inMonth: true, before: false, todayDay: t0.getDate() };
+    if (t0 < first) return { elapsed: 0, inMonth: false, before: true, over: false, todayDay: null };
+    if (t0 > last) return { elapsed: dim, inMonth: false, before: false, over: true, todayDay: null };
+    return { elapsed: t0.getDate(), inMonth: true, before: false, over: false, todayDay: t0.getDate() };
   }
 
   function compute() {
     const ti = timeInfo();
     const daily = [];
+    const types = { push: 0, pull: 0, legs: 0 };
     let total = 0, logged = 0, lifts = 0;
     for (let d = 1; d <= dim; d++) {
       const e = entries[dayKey(d)];
@@ -411,23 +431,25 @@
       daily.push(m);
       total += m;
       if (m > 0) logged++;
-      if (e && e.lift) lifts++;
+      if (e && e.lift) { lifts++; if (e.type) types[e.type]++; }
     }
     const todayLogged = ti.inMonth && daily[ti.todayDay - 1] > 0;
+    // Days that count as finished for the pace comparison (today counts once you log it).
     const doneDays = ti.inMonth ? (todayLogged ? ti.elapsed : ti.elapsed - 1) : ti.elapsed;
     const goal = CONFIG.goalMinutes;
     const expected = goal * doneDays / dim;
     const remaining = Math.max(0, goal - total);
-    const daysLeft = dim - doneDays;
-    const needed = remaining === 0 ? 0 : (daysLeft > 0 ? Math.ceil(remaining / daysLeft) : remaining);
-    return { ti, daily, total, logged, lifts, doneDays, expected, remaining, daysLeft, needed, goal };
+    // Days still open, counting today until the month ends.
+    const daysLeft = ti.before ? dim : (ti.inMonth ? dim - ti.elapsed + 1 : 0);
+    const needed = remaining === 0 ? 0 : (daysLeft > 0 ? Math.ceil(remaining / daysLeft) : 0);
+    return { ti, daily, types, total, logged, lifts, doneDays, expected, remaining, daysLeft, needed, goal };
   }
 
   /* ---------- Dial ---------- */
-  const CX = 200, R1 = 176, R2 = 146;
+  const R1 = 176, R2 = 146;
   function polar(r, deg) {
     const a = deg * Math.PI / 180;
-    return [CX + r * Math.sin(a), CX - r * Math.cos(a)];
+    return [200 + r * Math.sin(a), 200 - r * Math.cos(a)];
   }
   function arc(r, a0, a1) {
     const [x0, y0] = polar(r, a0), [x1, y1] = polar(r, a1);
@@ -450,6 +472,9 @@
       `<text class="d-total" id="dTotal" x="200" y="206" text-anchor="middle">0</text>` +
       `<text class="d-sub" id="dSub" x="200" y="234" text-anchor="middle"></text>` +
       `<text class="d-lift" id="dLift" x="200" y="268" text-anchor="middle"></text>`;
+    $('dialCap').textContent = single
+      ? 'The outer ring fills with zone 2 minutes. The inner ring has one segment per lifting session. The white tick marks where you should be by now.'
+      : 'The outer ring fills with zone 2 minutes. The inner ring has one segment per lifting session, and the dimmer segments are the stretch beyond the minimum. The white tick marks where you should be by now.';
   }
 
   function renderDial(c) {
@@ -472,9 +497,9 @@
 
     $('dTotal').textContent = fmt(c.total);
     $('dSub').textContent = `of ${fmt(c.goal)} minutes`;
-    $('dLift').textContent = `${c.lifts} of ${CONFIG.liftMin}–${CONFIG.liftMax} lifts`;
+    $('dLift').textContent = `${c.lifts} of ${liftDash} lifts`;
     $('dial').setAttribute('aria-label',
-      `${fmt(c.total)} of ${fmt(c.goal)} zone 2 minutes, ${c.lifts} of ${CONFIG.liftMin} to ${CONFIG.liftMax} lifting sessions`);
+      `${fmt(c.total)} of ${fmt(c.goal)} zone 2 minutes, ${c.lifts} of ${liftWords} lifting sessions`);
   }
 
   /* ---------- Readout ---------- */
@@ -483,7 +508,11 @@
     $('sDays').textContent = `${c.logged} of ${dim}`;
 
     const done = c.remaining === 0;
-    $('sNeeded').textContent = done ? '0' : fmt(c.needed);
+    const neededEl = $('sNeeded'), neededLab = $('sNeededLabel');
+    if (done) { neededEl.textContent = '0'; neededLab.textContent = 'minutes needed, goal reached'; }
+    else if (c.ti.over) { neededEl.textContent = '–'; neededLab.textContent = 'the month is over'; }
+    else if (c.daysLeft === 1) { neededEl.textContent = fmt(c.needed); neededLab.textContent = 'minutes still needed today'; }
+    else { neededEl.textContent = fmt(c.needed); neededLab.textContent = 'minutes a day to finish'; }
 
     const paceEl = $('sPace'), paceLab = $('sPaceLabel');
     paceEl.classList.remove('good');
@@ -500,20 +529,33 @@
     const pct = Math.round(c.total / c.goal * 100);
     let z;
     if (done) z = `Zone 2 goal reached. You’re at ${pct}% of the target.`;
-    else if (c.daysLeft <= 0) z = `The month is over. You finished at ${pct}% of the zone 2 target.`;
-    else z = `You’re ${pct}% of the way there. ${c.daysLeft === 1 ? '1 day' : c.daysLeft + ' days'} left at about ${fmt(c.needed)} minutes a day.`;
+    else if (c.ti.over) z = `The month is over. You finished at ${pct}% of the zone 2 target.`;
+    else if (c.ti.before) z = `The goal works out to about ${fmt(c.needed)} minutes a day.`;
+    else if (c.daysLeft === 1) z = `Last day. ${fmt(c.remaining)} more minutes would reach the goal.`;
+    else z = `You’re ${pct}% of the way there. ${c.daysLeft} days left, counting today, at about ${fmt(c.needed)} minutes a day.`;
     $('sumZone').textContent = z;
 
     const min = CONFIG.liftMin, max = CONFIG.liftMax;
     let l;
-    if (c.lifts < min) l = `Lifting: ${c.lifts} of ${min}–${max} sessions. ${min - c.lifts} more to reach the minimum.`;
-    else if (c.lifts < max) l = `Lifting: ${c.lifts} sessions. Minimum reached, and ${max - c.lifts} more would hit ${max}.`;
-    else l = `Lifting: ${c.lifts} sessions. You’ve reached the top of the range.`;
+    if (c.ti.over) {
+      l = `Lifting: ${c.lifts} of ${liftWords} sessions this month.`;
+    } else if (single) {
+      l = c.lifts < max ? `Lifting: ${c.lifts} of ${max} sessions. ${max - c.lifts} to go.`
+                        : `Lifting: ${c.lifts} sessions. You’ve hit the target.`;
+    } else if (c.lifts < min) {
+      l = `Lifting: ${c.lifts} of ${min}–${max} sessions. ${min - c.lifts} more to reach the minimum.`;
+    } else if (c.lifts < max) {
+      l = `Lifting: ${c.lifts} sessions. Minimum reached, and ${max - c.lifts} more would hit ${max}.`;
+    } else {
+      l = `Lifting: ${c.lifts} sessions. You’ve reached the top of the range.`;
+    }
+    const typed = LIFT_TYPES.filter(t => c.types[t] > 0).map(t => `${t} ${c.types[t]}`);
+    if (typed.length) l += ` So far: ${typed.join(', ')}.`;
     $('sumLift').textContent = l;
   }
 
   function renderHeader(c) {
-    $('lede').textContent = `${monthName} ${Y}: ${fmt(CONFIG.goalMinutes)} minutes of zone 2 and ${CONFIG.liftMin} to ${CONFIG.liftMax} lifting sessions.`;
+    $('lede').textContent = `${monthName} ${Y}: ${fmt(CONFIG.goalMinutes)} minutes of zone 2 and ${liftWords} lifting sessions.`;
     const ti = c.ti;
     $('dayline').textContent = ti.inMonth ? `Today is day ${ti.todayDay} of ${dim}.`
       : (ti.before ? `The month starts on 1 ${monthName}.` : `The month is complete.`);
@@ -540,7 +582,7 @@
       g += `<line class="c-grid" x1="${pl}" x2="${W - pr}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/>` +
            `<text class="c-lab" x="${pl - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`;
     }
-    const labels = [...new Set([1, 5, 10, 15, 20, 25, dim].filter(d => d <= dim))];
+    const labels = [...new Set([1, 5, 10, 15, 20, 25, 30, dim].filter(d => d <= dim))];
     for (const d of labels) {
       g += `<text class="c-lab" x="${x(d).toFixed(1)}" y="${H - 8}" text-anchor="middle">${d}</text>`;
     }
@@ -593,9 +635,12 @@
         if (day > c.ti.elapsed) cls.push('future');
         if (c.ti.inMonth && day === c.ti.todayDay) cls.push('today');
         if (k === selected) cls.push('selected');
-        const label = `${longDate(day)}: ${m} minutes${e && e.lift ? ', lifted' : ''}`;
+        const typeWord = e && e.type ? `, ${e.type}` : '';
+        const label = `${longDate(day)}: ${m} minutes${e && e.lift ? `, lifted${typeWord}` : ''}`;
         h += `<button type="button" class="${cls.join(' ')}" data-key="${k}" aria-label="${label}" aria-pressed="${k === selected}">` +
-             `<span class="n">${day}</span>${glyph(m, e && e.lift)}<span class="m">${m > 0 ? m : ''}</span></button>`;
+             `<span class="n">${day}</span>` +
+             (e && e.type ? `<span class="t" aria-hidden="true">${cap(e.type)}</span>` : '') +
+             `${glyph(m, e && e.lift)}<span class="m">${m > 0 ? m : ''}</span></button>`;
       }
       h += `<div class="wk">${any ? fmt(week) : ''}${any ? '<small>min</small>' : ''}</div>`;
     }
@@ -608,11 +653,17 @@
     return ti.inMonth ? dayKey(ti.todayDay) : dayKey(ti.before ? 1 : dim);
   })();
 
+  function syncTypeField() {
+    $('typefield').hidden = !$('lift').checked;
+  }
+
   function fillForm() {
     const e = entries[selected];
     $('date').value = selected;
     $('minutes').value = e && e.min > 0 ? e.min : '';
     $('lift').checked = !!(e && e.lift);
+    $('liftType').value = e && e.type ? e.type : '';
+    syncTypeField();
   }
 
   let noteTimer;
@@ -640,6 +691,8 @@
   }
 
   /* ---------- Events ---------- */
+  $('lift').addEventListener('change', syncTypeField);
+
   $('logform').addEventListener('submit', ev => {
     ev.preventDefault();
     const k = $('date').value;
@@ -651,7 +704,8 @@
     const raw = parseInt($('minutes').value, 10);
     const min = Math.max(0, Math.min(600, Number.isFinite(raw) ? raw : 0));
     const lift = $('lift').checked;
-    if (min === 0 && !lift) delete entries[k]; else entries[k] = { min, lift };
+    const type = lift ? $('liftType').value : '';
+    if (min === 0 && !lift) delete entries[k]; else entries[k] = { min, lift, type };
     persist();
     fillForm();
     renderAll();
